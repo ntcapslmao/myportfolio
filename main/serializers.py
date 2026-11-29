@@ -166,13 +166,21 @@ class EducationSerializer(serializers.ModelSerializer):
 class PortfolioItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = PortfolioItem
-        fields = ["id", "title", "image_url", "video_embed_url"]
-        read_only_fields = ["id"]
+        fields = ["id", "project", "title", "image_url", "video_embed_url"]
+        read_only_fields = ["id", "project"]
 
     def validate_title(self, value):
         value = strip_tags(value).strip()
         if not value:
             raise serializers.ValidationError("Title cannot be empty.")
+        return value
+
+    def validate_image_url(self, value):
+        if value is None:
+            return None
+        value = strip_tags(value).strip()
+        if value and not value.startswith(("http://", "https://", "/static/", "/media/")):
+            raise serializers.ValidationError("Enter a valid HTTP/HTTPS URL or /static/ path.")
         return value
 
 

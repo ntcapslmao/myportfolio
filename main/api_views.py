@@ -8,10 +8,11 @@ from rest_framework.decorators import (
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from main.models import Project, Experience, Education, CreativeProject
+from main.models import Project, Experience, Education, CreativeProject, PortfolioItem
 from main.permissions import IsPortfolioOwnerOrReadOnly, IsPortfolioOwnerOrEditorOrReadOnly
 from main.serializers import (
-    ProjectSerializer, ExperienceSerializer, EducationSerializer, CreativeProjectSerializer,
+    ProjectSerializer, ExperienceSerializer, EducationSerializer,
+    CreativeProjectSerializer, PortfolioItemSerializer,
 )
 
 @api_view(["POST"])
@@ -249,4 +250,45 @@ def portfolio_star(request, project_id):
     else:
         project.starred_by.add(request.user)
     serializer = CreativeProjectSerializer(project, context={"request": request})
+    return Response(serializer.data)
+
+
+@api_view(["GET", "HEAD", "POST"])
+@authentication_classes([TokenAuthentication, SessionAuthentication])
+@permission_classes([IsPortfolioOwnerOrEditorOrReadOnly])
+def portfolio_item_list(request, project_id):
+    project = get_object_or_404(CreativeProject, pk=project_id)
+    if request.method in ("GET", "HEAD"):
+        items = project.items.all().order_by("id") # type: ignore
+        serializer = PortfolioItemSerializer(
+            items, many=True, context={"request": request},
+        )
+        return Response(serializer.data)
+
+    serializer = PortfolioItemSerializer(data=request.data, context={"request": request})
+    serializer.is_valid(raise_exception=True)
+    serializer.save(project=project)
+    return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+@api_view(["GET", "HEAD", "PUT", "PATCH", "DELETE"])
+@authentication_classes([TokenAuthentication, SessionAuthentication])
+@permission_classes([IsPortfolioOwnerOrEditorOrReadOnly])
+def portfolio_item_detail(request, project_id, item_id):
+    project = get_object_or_404(CreativeProject, pk=project_id)
+    item = get_object_or_404(PortfolioItem, pk=item_id, project=project)
+    if request.method in ("GET", "HEAD"):
+        serializer = PortfolioItemSerializer(item, context={"request": request})
+        return Response(serializer.data)
+
+    if request.method == "DELETE":
+        item.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    serializer = PortfolioItemSerializer(
+        item, data=request.data, partial=request.method == "PATCH",
+        context={"request": request},
+    )
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
     return Response(serializer.data)

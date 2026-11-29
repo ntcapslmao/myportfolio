@@ -5,7 +5,7 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
 
-from main.models import Project, Experience, Education, CreativeProject
+from main.models import Project, Experience, Education, CreativeProject, PortfolioItem
 
 
 class ProjectAPITest(APITestCase):
@@ -44,11 +44,14 @@ class ProjectAPITest(APITestCase):
         self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
 
     def test_guest_and_visitor_cannot_write(self):
-        for user in (None, self.visitor):
+        for user, expected_status in (
+            (None, status.HTTP_401_UNAUTHORIZED),
+            (self.visitor, status.HTTP_403_FORBIDDEN),
+        ):
             self.client.force_authenticate(user=user) # type: ignore
-            self.assertEqual(self.client.post(self.list_url, self.payload, format="json").status_code, 403)
-            self.assertEqual(self.client.patch(self.detail_url, {"title": "Changed"}, format="json").status_code, 403)
-            self.assertEqual(self.client.delete(self.detail_url).status_code, 403)
+            self.assertEqual(self.client.post(self.list_url, self.payload, format="json").status_code, expected_status)
+            self.assertEqual(self.client.patch(self.detail_url, {"title": "Changed"}, format="json").status_code, expected_status)
+            self.assertEqual(self.client.delete(self.detail_url).status_code, expected_status)
         self.assertEqual(Project.objects.count(), 1)
         self.project.refresh_from_db()
         self.assertEqual(self.project.title, "Portfolio")
@@ -87,7 +90,7 @@ class ProjectAPITest(APITestCase):
         self.assertFalse(Project.objects.filter(pk=self.project.id).exists())
 
     def test_star_requires_login_and_toggles(self):
-        self.assertEqual(self.client.post(self.star_url).status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.post(self.star_url).status_code, status.HTTP_401_UNAUTHORIZED)
         self.client.force_authenticate(user=self.visitor) # type: ignore
         response = self.client.post(self.star_url)
         self.assertTrue(response.data["is_starred"]) # type: ignore
@@ -185,14 +188,17 @@ class EducationAPITest(APITestCase):
         self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
 
     def test_guest_and_visitor_cannot_write(self):
-        for user in (None, self.visitor):
+        for user, expected_status in (
+            (None, status.HTTP_401_UNAUTHORIZED),
+            (self.visitor, status.HTTP_403_FORBIDDEN),
+        ):
             self.client.force_authenticate(user=user) # type: ignore
             # POST is rejected
-            self.assertEqual(self.client.post(self.list_url, self.payload, format="json").status_code, 403)
+            self.assertEqual(self.client.post(self.list_url, self.payload, format="json").status_code, expected_status)
             # PATCH is rejected
-            self.assertEqual(self.client.patch(self.detail_url, {"degree": "Hacked"}, format="json").status_code, 403)
+            self.assertEqual(self.client.patch(self.detail_url, {"degree": "Hacked"}, format="json").status_code, expected_status)
             # DELETE is rejected
-            self.assertEqual(self.client.delete(self.detail_url).status_code, 403)
+            self.assertEqual(self.client.delete(self.detail_url).status_code, expected_status)
 
         # Database state verification
         self.assertEqual(Education.objects.count(), 1)
@@ -261,7 +267,7 @@ class EducationAPITest(APITestCase):
 
     def test_star_requires_login_and_toggles(self):
         # Guest denied
-        self.assertEqual(self.client.post(self.star_url).status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.post(self.star_url).status_code, status.HTTP_401_UNAUTHORIZED)
 
         # Authenticated user can toggle star
         self.client.force_authenticate(user=self.visitor) # type: ignore
@@ -355,11 +361,14 @@ class ExperienceAPITest(APITestCase):
         self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
 
     def test_guest_and_visitor_cannot_write(self):
-        for user in (None, self.visitor):
+        for user, expected_status in (
+            (None, status.HTTP_401_UNAUTHORIZED),
+            (self.visitor, status.HTTP_403_FORBIDDEN),
+        ):
             self.client.force_authenticate(user=user) # type: ignore
-            self.assertEqual(self.client.post(self.list_url, self.payload, format="json").status_code, 403)
-            self.assertEqual(self.client.patch(self.detail_url, {"title": "Hacked"}, format="json").status_code, 403)
-            self.assertEqual(self.client.delete(self.detail_url).status_code, 403)
+            self.assertEqual(self.client.post(self.list_url, self.payload, format="json").status_code, expected_status)
+            self.assertEqual(self.client.patch(self.detail_url, {"title": "Hacked"}, format="json").status_code, expected_status)
+            self.assertEqual(self.client.delete(self.detail_url).status_code, expected_status)
 
         self.assertEqual(Experience.objects.count(), 1)
         self.experience.refresh_from_db()
@@ -411,7 +420,7 @@ class ExperienceAPITest(APITestCase):
         self.assertEqual(Experience.objects.count(), 1)
 
     def test_star_requires_login_and_toggles(self):
-        self.assertEqual(self.client.post(self.star_url).status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.post(self.star_url).status_code, status.HTTP_401_UNAUTHORIZED)
 
         self.client.force_authenticate(user=self.visitor) # type: ignore
         response = self.client.post(self.star_url)
@@ -484,11 +493,14 @@ class CreativeProjectAPITest(APITestCase):
         self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
 
     def test_guest_and_visitor_cannot_write(self):
-        for user in (None, self.visitor):
+        for user, expected_status in (
+            (None, status.HTTP_401_UNAUTHORIZED),
+            (self.visitor, status.HTTP_403_FORBIDDEN),
+        ):
             self.client.force_authenticate(user=user) # type: ignore
-            self.assertEqual(self.client.post(self.list_url, self.payload, format="json").status_code, 403)
-            self.assertEqual(self.client.patch(self.detail_url, {"title": "Hacked"}, format="json").status_code, 403)
-            self.assertEqual(self.client.delete(self.detail_url).status_code, 403)
+            self.assertEqual(self.client.post(self.list_url, self.payload, format="json").status_code, expected_status)
+            self.assertEqual(self.client.patch(self.detail_url, {"title": "Hacked"}, format="json").status_code, expected_status)
+            self.assertEqual(self.client.delete(self.detail_url).status_code, expected_status)
 
         self.assertEqual(CreativeProject.objects.count(), 1)
         self.project.refresh_from_db()
@@ -540,7 +552,7 @@ class CreativeProjectAPITest(APITestCase):
         self.assertEqual(CreativeProject.objects.count(), 1)
 
     def test_star_requires_login_and_toggles(self):
-        self.assertEqual(self.client.post(self.star_url).status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.post(self.star_url).status_code, status.HTTP_401_UNAUTHORIZED)
 
         self.client.force_authenticate(user=self.visitor) # type: ignore
         response = self.client.post(self.star_url)
@@ -566,3 +578,122 @@ class CreativeProjectAPITest(APITestCase):
         response = client.post(self.list_url, self.payload, format="json", HTTP_X_CSRFTOKEN=token)
         self.assertEqual(response.status_code, status.HTTP_201_CREATED) # type: ignore
         self.assertEqual(CreativeProject.objects.count(), 2)
+
+
+class PortfolioItemAPITest(APITestCase):
+    def setUp(self):
+        self.owner = User.objects.create_superuser(
+            username="owner_item", password="test-password", email="owner_item@example.com",
+        )
+        self.editor_group = Group.objects.create(name="Editor")
+        self.editor = User.objects.create_user(username="editor_item", password="test-password")
+        self.editor.groups.add(self.editor_group)
+
+        self.visitor = User.objects.create_user(username="visitor_item", password="test-password")
+
+        self.project = CreativeProject.objects.create(
+            title="Fotografi Comic Frontier",
+            description="Dokumentasi acara Comifuro.",
+            started_at="2025-05-01",
+            ended_at="2025-05-03",
+        )
+        self.other_project = CreativeProject.objects.create(
+            title="Personal Photography Hunts",
+            description="Foto perjalanan pribadi.",
+            started_at="2024-01-01",
+        )
+        self.item = PortfolioItem.objects.create(
+            project=self.project,
+            title="Foto Cosplayer CF",
+            image_url="/static/img/tugu.jpg",
+            video_embed_url=None,
+        )
+        self.list_url = reverse("api:portfolio-item-list", args=[self.project.id])
+        self.detail_url = reverse("api:portfolio-item-detail", args=[self.project.id, self.item.id]) # type: ignore
+        self.payload = {
+            "title": "Aftermovie CF18",
+            "image_url": "https://example.com/thumb.jpg",
+            "video_embed_url": "https://www.youtube.com/embed/jNQXAC9IVRw",
+        }
+
+    def test_public_list_detail_and_nested_in_project(self):
+        response = self.client.get(self.list_url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1) # type: ignore
+        self.assertEqual(response.data[0]["id"], self.item.id) # type: ignore
+        self.assertEqual(str(response.data[0]["project"]), str(self.project.id)) # type: ignore
+
+        detail_resp = self.client.get(self.detail_url)
+        self.assertEqual(detail_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(detail_resp.data["title"], "Foto Cosplayer CF") # type: ignore
+
+        project_detail_url = reverse("api:portfolio-detail", args=[self.project.id])
+        project_resp = self.client.get(project_detail_url)
+        self.assertEqual(project_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(project_resp.data["items"]), 1) # type: ignore
+        self.assertEqual(project_resp.data["items"][0]["id"], self.item.id) # type: ignore
+
+    def test_missing_project_or_cross_project_item_returns_404(self):
+        missing_project_url = reverse("api:portfolio-item-list", args=[uuid.uuid4()])
+        self.assertEqual(self.client.get(missing_project_url).status_code, status.HTTP_404_NOT_FOUND)
+
+        wrong_parent_url = reverse("api:portfolio-item-detail", args=[self.other_project.id, self.item.id]) # type: ignore
+        self.assertEqual(self.client.get(wrong_parent_url).status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_guest_and_visitor_cannot_write(self):
+        for user, expected_status in (
+            (None, status.HTTP_401_UNAUTHORIZED),
+            (self.visitor, status.HTTP_403_FORBIDDEN),
+        ):
+            self.client.force_authenticate(user=user) # type: ignore
+            self.assertEqual(self.client.post(self.list_url, self.payload, format="json").status_code, expected_status)
+            self.assertEqual(self.client.patch(self.detail_url, {"title": "Hacked"}, format="json").status_code, expected_status)
+            self.assertEqual(self.client.delete(self.detail_url).status_code, expected_status)
+
+        self.assertEqual(PortfolioItem.objects.count(), 1)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.title, "Foto Cosplayer CF")
+
+    def test_editor_can_patch_and_put_but_cannot_create_or_delete(self):
+        self.client.force_authenticate(user=self.editor) # type: ignore
+
+        post_resp = self.client.post(self.list_url, self.payload, format="json")
+        self.assertEqual(post_resp.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(PortfolioItem.objects.count(), 1)
+
+        del_resp = self.client.delete(self.detail_url)
+        self.assertEqual(del_resp.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(PortfolioItem.objects.count(), 1)
+
+        patch_resp = self.client.patch(self.detail_url, {"title": "Foto Stage Utama CF"}, format="json")
+        self.assertEqual(patch_resp.status_code, status.HTTP_200_OK)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.title, "Foto Stage Utama CF")
+
+    def test_owner_can_create_and_delete(self):
+        self.client.force_authenticate(user=self.owner) # type: ignore
+
+        response = self.client.post(self.list_url, self.payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(PortfolioItem.objects.count(), 2)
+        self.assertEqual(str(response.data["project"]), str(self.project.id)) # type: ignore
+
+        created_id = response.data["id"] # type: ignore
+        detail_url = reverse("api:portfolio-item-detail", args=[self.project.id, created_id])
+
+        del_resp = self.client.delete(detail_url)
+        self.assertEqual(del_resp.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(PortfolioItem.objects.count(), 1)
+
+    def test_validation_rejects_empty_or_invalid_urls(self):
+        self.client.force_authenticate(user=self.owner) # type: ignore
+        for changes, field in [
+            ({"title": "   "}, "title"),
+            ({"title": '<img src="x" onerror="alert(1)">'}, "title"),
+            ({"image_url": "javascript:alert(1)"}, "image_url"),
+            ({"video_embed_url": "javascript:alert(1)"}, "video_embed_url"),
+        ]:
+            response = self.client.post(self.list_url, {**self.payload, **changes}, format="json")
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+            self.assertIn(field, response.data) # type: ignore
+        self.assertEqual(PortfolioItem.objects.count(), 1)

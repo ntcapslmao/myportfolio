@@ -24,4 +24,6 @@ urlpatterns = [
     path("portfolio/", api_views.portfolio_list, name="portfolio-list"),
     path("portfolio/<uuid:project_id>/", api_views.portfolio_detail, name="portfolio-detail"),
     path("portfolio/<uuid:project_id>/star/", api_views.portfolio_star, name="portfolio-star"),
+    path("portfolio/<uuid:project_id>/items/", api_views.portfolio_item_list, name="portfolio-item-list"),
+    path("portfolio/<uuid:project_id>/items/<int:item_id>/", api_views.portfolio_item_detail, name="portfolio-item-detail"),
 ]
